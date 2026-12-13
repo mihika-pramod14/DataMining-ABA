@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spotify-Based Music Listening Behaviour and Mood Pattern Analysis</title>
+  <meta name="description" content="UI prototype for Spotify-based music listening behaviour and mood pattern analysis.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23070b18' width='32' height='32'/%3E%3Crect fill='%239b8cff' x='6' y='14' width='3' height='8' rx='1'/%3E%3Crect fill='%239b8cff' x='12' y='8' width='3' height='14' rx='1'/%3E%3Crect fill='%239b8cff' x='18' y='11' width='3' height='11' rx='1'/%3E%3Crect fill='%239b8cff' x='24' y='6' width='3' height='16' rx='1'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+  <section class="login" id="login">
+    <form class="login-card" id="login-form">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <p class="kicker">Listening Lab</p>
+      <h1>Sign in</h1>
+      <p class="login-lead">Open the mood reading of a Spotify-style listening history.</p>
+      <label>
+        Username
+        <input id="username" name="username" autocomplete="username" required>
+      </label>
+      <label>
+        Password
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="login-error" hidden></p>
+      <button type="submit">Sign in</button>
+      <p class="login-demo">Demo account <strong>listener</strong> / <strong>moodlab</strong></p>
+      <p class="login-note">Spotify already shows listening stats in its own app. This page is our project’s sign-in, not Spotify’s password page. A real Spotify connection would send you to Spotify’s own authorize screen.</p>
+    </form>
+  </section>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>
+          <strong>Listening Lab</strong>
+          <small>Behaviour and mood</small>
+        </span>
+      </div>
+      <nav class="nav" aria-label="Prototype sections">
+        <button type="button" data-nav="overview" aria-current="page"><span>01</span>Overview</button>
+        <button type="button" data-nav="behaviour"><span>02</span>Behaviour</button>
+        <button type="button" data-nav="moods"><span>03</span>Mood map</button>
+        <button type="button" data-nav="insights"><span>04</span>Insights</button>
+      </nav>
+      <p class="side-foot">Synthetic sample, shaped like a Spotify history. Mood labels come from audio-feature rules, not a trained model.</p>
+      <div class="who">
+        <strong id="who-name">listener</strong>
+        <small>Signed in · sample ends 13 Dec 2026</small>
+        <button type="button" id="sign-out" class="text-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main id="content" class="main">
+      <header class="topbar">
+        <div class="titles">
+          <p class="kicker">UI prototype · transparent mood rules</p>
+          <h1>Spotify-Based Music Listening Behaviour and Mood Pattern Analysis</h1>
+        </div>
+        <div class="controls">
+          <div class="range" role="group" aria-label="Time window">
+            <button type="button" data-range="7d">7 days</button>
+            <button type="button" data-range="30d" aria-pressed="true">30 days</button>
+            <button type="button" data-range="90d">90 days</button>
+          </div>
+          <label class="search">
+            <span class="sr-only">Search tracks</span>
+            <input id="search" type="search" placeholder="Search tracks" autocomplete="off">
+          </label>
+        </div>
+      </header>
+
+      <div class="filters">
+        <div class="chips" role="group" aria-label="Mood filter">
+          <button type="button" class="chip" data-mood="all" aria-pressed="true">All moods</button>
+          <button type="button" class="chip" data-mood="Focus"><i></i>Focus</button>
+          <button type="button" class="chip" data-mood="Calm"><i></i>Calm</button>
+          <button type="button" class="chip" data-mood="Energetic"><i></i>Energetic</button>
+          <button type="button" class="chip" data-mood="Melancholy"><i></i>Melancholy</button>
+          <button type="button" class="chip" data-mood="Happy"><i></i>Happy</button>
+        </div>
+        <p id="filter-note">30-day window · all moods</p>
+        <button type="button" id="jump-tracks" class="text-btn" hidden>Show matching tracks</button>
+      </div>
+
+      <noscript class="panel note-block">This prototype needs JavaScript to draw the charts and apply filters.</noscript>
+
+      <section id="view-overview" class="view stack">
+        <div class="hero">
+          <article class="panel hero-mood">
+            <p class="eyebrow" id="hero-kicker">Dominant mood</p>
+            <h2 id="hero-mood">Focus</h2>
+            <p id="hero-read"></p>
+          </article>
+          <div class="stat-grid" id="stats"></div>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="bars-title">
+            <div class="panel-head">
+              <h3 id="bars-title">Minutes by day</h3>
+              <p id="bars-caption"></p>
+            </div>
+            <div class="bars" id="bars" role="img" aria-label="Listening minutes"></div>
+            <div class="scale" id="bars-scale" hidden></div>
+          </section>
+          <section class="panel" aria-labelledby="share-title">
+            <div class="panel-head">
+              <h3 id="share-title">Mood share</h3>
+              <p>Percent of listening minutes</p>
+            </div>
+            <div class="donut-layout">
+              <div class="donut" id="donut">
+                <div class="donut-hole">
+                  <strong id="donut-label">Focus</strong>
+                  <span id="donut-pct">34%</span>
+                </div>
+              </div>
+              <ul class="legend" id="legend"></ul>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="heat-title">
+          <div class="panel-head">
+            <h3 id="heat-title">Typical week</h3>
+            <p>Brighter means more listening. Colour is the mood label.</p>
+          </div>
+          <div class="heat-scroll">
+            <div id="heat" class="heat" role="img" aria-label="Typical week of listening by hour and mood"></div>
+          </div>
+          <p id="heat-status" class="heat-status" aria-live="polite">Hover a square to read the hour and mood.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="session-title">
+          <div class="panel-head">
+            <h3 id="session-title">Latest sessions</h3>
+            <p id="session-caption"></p>
+          </div>
+          <div class="sessions" id="sessions"></div>
+        </section>
+      </section>
+
+      <section id="view-behaviour" class="view stack" hidden>
+        <div class="view-intro">
+          <h2>Listening behaviour</h2>
+          <p>When the hours happen, which device they sit on, and which tracks actually get finished.</p>
+        </div>
+        <div class="grid-3">
+          <article class="panel metric">
+            <span>Peak hours</span>
+            <b id="peak-hour">20:00–23:00</b>
+            <p id="peak-note">Typical week, all moods</p>
+          </article>
+          <article class="panel metric">
+            <span>Typical session</span>
+            <b id="typical-session">52 min</b>
+            <p id="session-note">Across every mood</p>
+          </article>
+          <article class="panel metric">
+            <span>Completion</span>
+            <div class="finish">
+              <div class="finish-row"><span>Finished</span><b id="finish-rate">78%</b></div>
+              <div class="finish-track"><i id="finish-bar"></i></div>
+              <div class="finish-row"><span>Skipped</span><b id="skip-rate">17%</b></div>
+              <div class="finish-track is-skip"><i id="skip-bar"></i></div>
+            </div>
+            <p class="quiet">Paused plays sit in neither bar, so the two rates do not need to sum to 100.</p>
+          </article>
+        </div>
+
+        <section class="panel" aria-labelledby="hour-title">
+          <div class="panel-head">
+            <h3 id="hour-title">Hour of day</h3>
+            <p id="hour-caption">Relative weight across a typical week.</p>
+          </div>
+          <div class="bars compact" id="hour-bars" role="img" aria-label="Listening weight by hour"></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="device-title">
+            <div class="panel-head">
+              <h3 id="device-title">Devices</h3>
+              <p>Share of plays</p>
+            </div>
+            <ul class="meters" id="devices"></ul>
+          </section>
+          <section class="panel" aria-labelledby="genre-title">
+            <div class="panel-head">
+              <h3 id="genre-title">Genres in view</h3>
+              <p id="genre-caption">From the sample tracks</p>
+            </div>
+            <ul class="meters" id="genres"></ul>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="track-title-b">
+          <div class="panel-head">
+            <h3 id="track-title-b">Tracks behind the pattern</h3>
+            <p id="behaviour-count"></p>
+          </div>
+          <div id="behaviour-tracks" class="tracks"></div>
+        </section>
+      </section>
+
+      <section id="view-moods" class="view stack" hidden>
+        <div class="view-intro">
+          <h2>Mood map</h2>
+          <p>A track’s mood comes only from its audio features. The clock on the other screens shows when that mood gets played.</p>
+        </div>
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="detail-title">
+            <div class="panel-head">
+              <h3 id="detail-kicker">Tracks in view</h3>
+              <p id="detail-sub"></p>
+            </div>
+            <h3 class="detail-title" id="detail-title">Averages</h3>
+            <div id="meters" class="feature-meters"></div>
+            <p id="tempo-read" class="quiet"></p>
+            <p id="detail-note"></p>
+          </section>
+          <section class="panel" aria-labelledby="scatter-title">
+            <div class="panel-head">
+              <h3 id="scatter-title">Valence and energy</h3>
+              <p>Each dot is a sample track. Click one.</p>
+            </div>
+            <div class="plot">
+              <span class="y-lab">Energy</span>
+              <div>
+                <div id="scatter" class="scatter" aria-label="Tracks plotted by valence and energy">
+                  <span class="q q-tl">High energy · lower valence</span>
+                  <span class="q q-tr">High energy · higher valence</span>
+                  <span class="q q-bl">Low energy · lower valence</span>
+                  <span class="q q-br">Low energy · higher valence</span>
+                </div>
+                <p class="x-lab">Valence, meaning musical positiveness</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel" aria-labelledby="rules-title">
+            <div class="panel-head">
+              <h3 id="rules-title">Mood rules</h3>
+              <p>Checked from top to bottom. First match wins.</p>
+            </div>
+            <ol id="rules" class="rules"></ol>
+            <p class="quiet">If nothing matches, the label is Mixed. Every track in this sample matches a rule. Tempo is not part of the rules.</p>
+          </section>
+          <section class="panel" aria-labelledby="shift-title">
+            <div class="panel-head">
+              <h3 id="shift-title">Mood changes</h3>
+              <p>Where the week turns</p>
+            </div>
+            <div id="transitions"></div>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="track-title-m">
+          <div class="panel-head">
+            <h3 id="track-title-m">Track check</h3>
+            <p id="mood-count"></p>
+          </div>
+          <div id="mood-tracks" class="tracks"></div>
+        </section>
+      </section>
+
+      <section id="view-insights" class="view stack" hidden>
+        <div class="view-intro">
+          <h2>Insights</h2>
+          <p>What the sample is doing, and a practical split between study nights and weekend listening.</p>
+        </div>
+        <p id="ins-callout" class="callout"></p>
+
+        <section class="panel" aria-labelledby="table-title">
+          <div class="panel-head">
+            <h3 id="table-title">Mood at a glance</h3>
+            <p>Select a row to filter the prototype</p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Mood</th>
+                  <th scope="col">When it shows up</th>
+                  <th scope="col">Main device</th>
+                  <th scope="col">Typical session</th>
+                  <th scope="col">Skip rate</th>
+                </tr>
+              </thead>
+              <tbody id="mood-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="findings">
+          <article class="panel finding">
+            <span class="idx">01</span>
+            <h3>Night study block</h3>
+            <p>The heaviest minutes fall on Monday to Thursday, 20:00–23:00. Those tracks are low energy and low danceability, so the rules label them Focus. Completion stays high, and the laptop is the main device.</p>
+          </article>
+          <article class="panel finding">
+            <span class="idx">02</span>
+            <h3>Weekend tempo shift</h3>
+            <p>Friday and Saturday after 21:00 move to high energy and high danceability. The label becomes Energetic, sessions get longer, and the skip rate rises. The phone holds most of these plays.</p>
+          </article>
+          <article class="panel finding">
+            <span class="idx">03</span>
+            <h3>Sunday melancholy pocket</h3>
+            <p>Sunday 18:00–21:00 is a stable low-valence, high-acoustic block. These tracks are finished more often than they are skipped, which reads as a mood someone sat down for.</p>
+          </article>
+          <article class="panel finding">
+            <span class="idx">04</span>
+            <h3>Short happy mornings</h3>
+            <p>Saturday 11:00–13:00 is the happiest pocket: high valence, short sessions, and little effect on total hours. Calm mornings (07:00–09:00) are the same shape on weekdays, only quieter.</p>
+          </article>
+        </div>
+
+        <section class="panel suggestion" aria-labelledby="suggest-title">
+          <h3 id="suggest-title">What to do with the pattern</h3>
+          <ol>
+            <li>Keep a saved low-energy set for weekday nights after 20:00. That is where Focus already gets finished.</li>
+            <li>Leave high-danceability discovery for Friday and Saturday after 21:00, where a higher skip rate is already normal.</li>
+            <li>Keep Sunday 18:00–21:00 on the acoustic set. Mixing it into the study block fights the mood the clock already shows.</li>
+          </ol>
+        </section>
+
+        <section class="panel" aria-labelledby="walk-title">
+          <h3 id="walk-title">Suggested walkthrough</h3>
+          <ol class="walk">
+            <li>On Overview, switch 7 days, 30 days, and 90 days. The headline hours and the mood share move with the window.</li>
+            <li>Choose Focus, then Energetic. The week grid, the hour chart, and the device mix all change.</li>
+            <li>Open Mood map and click a dot. The panel shows that track’s features next to the rule it matched.</li>
+            <li>Open Insights and use the table as the one-screen summary.</li>
+          </ol>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <footer class="player">
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <div class="p-copy">
+      <strong id="p-title">Night Market</strong>
+      <span id="p-sub">Sable Keys · Lo-fi</span>
+    </div>
+    <div class="p-bar" aria-hidden="true"><i id="p-fill"></i></div>
+    <span class="pill" id="p-mood">Focus</span>
+  </footer>
+
+  <script src="app.js?v=5"></script>
+</body>
+</html>
