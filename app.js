@@ -112,7 +112,7 @@ const TRACKS = [
 ];
 
 const PLAY_SCALE = { "7d": 0.14, "30d": 0.38, "90d": 1 };
-const VIEWS = ["overview", "behaviour", "moods", "insights"];
+const VIEWS = ["overview", "behaviour", "moods", "insights", "mining"];
 
 const state = {
   view: "overview",
@@ -410,7 +410,7 @@ function paintChrome() {
   document.querySelectorAll(".view").forEach((view) => {
     view.hidden = view.id !== `view-${state.view}`;
   });
-  const names = { overview: "Overview", behaviour: "Behaviour", moods: "Mood map", insights: "Insights" };
+  const names = { overview: "Overview", behaviour: "Behaviour", moods: "Mood map", insights: "Insights", mining: "Data mining" };
   document.title = `${names[state.view]} · Listening behaviour and mood`;
 
   const note = document.getElementById("filter-note");
